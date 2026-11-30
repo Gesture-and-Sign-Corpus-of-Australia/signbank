@@ -28,9 +28,9 @@ In linguistics, semantics refers to the *meaning* of words. In the sign editing 
 ### Morphology
 A **directional sign** is one that can be moved around the signing space.
 
-A **begin-directional** sign can vary its start location but has a defined ending location.
+A **begin-directional** sign can vary its starting location but has a defined ending location.
 
-An **end-directional** sign has a defined starting location but can vary its start location.
+An **end-directional** sign has a defined starting location but can vary its ending location.
 
 An **orientating** sign has varied orientation (c.f. `look` swivel)
 
@@ -64,9 +64,9 @@ A **compound** sign is formed by two or more signs, when all signs comprising it
 
 A **blend** is like a compound sign, but less obvious [`EXPENSIVE`](https://auslan.org.au/dictionary/words/expensive-1.html)
 
-**Initialization** is when the handshape of the first letter of the English translation of the sign is included in the form of the sign, e.g. [`KITCHEN`](https://auslan.org.au/dictionary/words/kitchen-1.html)
+**Initialism** This explanation still TODO
 
-**Initialization** is when the fingerspelling handshape for a letter is _used before_ the sign. Some of these use ISL/ASL fingerspelling handshapes. e.g. [`RAT`](https://auslan.org.au/dictionary/words/rat-1.html)
+**Initialisation** This explanation still TODO
 
 **Idiom** just lists the words in the idiom. e.g. [`TRAIN'S GONE`](https://auslan.org.au/dictionary/words/train%27s%20gone-1.html)
 
