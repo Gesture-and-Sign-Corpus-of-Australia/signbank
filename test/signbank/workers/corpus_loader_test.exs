@@ -44,7 +44,7 @@ defmodule Signbank.Workers.CorpusLoaderTest do
       File.rm_rf!(corpus_root)
     end)
 
-    :ok
+    {:ok, corpus_root: corpus_root}
   end
 
   defp run_loader, do: CorpusLoader.perform(%Oban.Job{args: %{"eaf" => "TEST.eaf"}})
@@ -77,5 +77,39 @@ defmodule Signbank.Workers.CorpusLoaderTest do
     assert :ok = run_loader()
 
     assert length(examples()) == 2
+  end
+
+  test "strips ELAN notation from glosses", %{corpus_root: corpus_root} do
+    File.write!(Path.join(corpus_root, "NOTATION.eaf"), """
+    <?xml version="1.0" encoding="UTF-8"?>
+    <ANNOTATION_DOCUMENT>
+      <HEADER/>
+      <TIME_ORDER>
+        <TIME_SLOT TIME_SLOT_ID="ts1" TIME_VALUE="1000"/>
+        <TIME_SLOT TIME_SLOT_ID="ts2" TIME_VALUE="1500"/>
+        <TIME_SLOT TIME_SLOT_ID="ts3" TIME_VALUE="2000"/>
+        <TIME_SLOT TIME_SLOT_ID="ts4" TIME_VALUE="2500"/>
+      </TIME_ORDER>
+      <TIER TIER_ID="RH-IDgloss">
+        <ANNOTATION><ALIGNABLE_ANNOTATION ANNOTATION_ID="a1" TIME_SLOT_REF1="ts1" TIME_SLOT_REF2="ts2"><ANNOTATION_VALUE>SAME+</ANNOTATION_VALUE></ALIGNABLE_ANNOTATION></ANNOTATION>
+        <ANNOTATION><ALIGNABLE_ANNOTATION ANNOTATION_ID="a2" TIME_SLOT_REF1="ts3" TIME_SLOT_REF2="ts4"><ANNOTATION_VALUE>TASTE(FALSE START)</ANNOTATION_VALUE></ALIGNABLE_ANNOTATION></ANNOTATION>
+      </TIER>
+      <TIER TIER_ID="LH-IDgloss">
+        <ANNOTATION><ALIGNABLE_ANNOTATION ANNOTATION_ID="a3" TIME_SLOT_REF1="ts3" TIME_SLOT_REF2="ts4"><ANNOTATION_VALUE>FALSE START:TASTE</ANNOTATION_VALUE></ALIGNABLE_ANNOTATION></ANNOTATION>
+      </TIER>
+    </ANNOTATION_DOCUMENT>
+    """)
+
+    assert :ok = CorpusLoader.perform(%Oban.Job{args: %{"eaf" => "NOTATION.eaf"}})
+
+    # TASTE is annotated on both hands at the same time, so after stripping the
+    # notation it is only stored once
+    assert ["SAME", "TASTE"] =
+             Repo.all(
+               from e in Example,
+                 where: e.source_video_id == "NOTATION.mp4",
+                 order_by: e.start_ms,
+                 select: e.annotation_text
+             )
   end
 end

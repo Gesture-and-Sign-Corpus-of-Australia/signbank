@@ -56,13 +56,18 @@ defmodule Signbank.Workers.CorpusLoader do
       for el <- Meeseeks.all(xml, annotation_selector()), reduce: [] do
         processed ->
           example = %{
-            annotation_text: Meeseeks.text(el),
+            annotation_text: Corpus.normalize_gloss(Meeseeks.text(el)),
             source_video_id: source_video_id,
             start_ms: get_timecode(timeslots, Meeseeks.attr(el, "TIME_SLOT_REF1")),
             end_ms: get_timecode(timeslots, Meeseeks.attr(el, "TIME_SLOT_REF2"))
           }
 
-          if overlaps_any?(example, processed), do: processed, else: [example | processed]
+          cond do
+            # e.g. an annotation that was only notation, like "(FALSE START)"
+            example.annotation_text == "" -> processed
+            overlaps_any?(example, processed) -> processed
+            true -> [example | processed]
+          end
       end
 
     # Replace this video's examples in one go, so a failed run leaves the old ones in place.

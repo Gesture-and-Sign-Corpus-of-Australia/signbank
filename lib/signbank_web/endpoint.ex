@@ -34,6 +34,13 @@ defmodule SignbankWeb.Endpoint do
     plug Phoenix.LiveReloader
     plug Phoenix.CodeReloader
     plug Phoenix.Ecto.CheckRepoStatus, otp_app: :signbank
+
+    # Serve the bundled example corpus videos (priv/corpus) in development,
+    # so corpus examples play without uploading them to MinIO
+    plug Plug.Static,
+      at: "/corpus-media",
+      from: {:signbank, "priv/corpus"},
+      only_matching: ~w(tea_talk)
   end
 
   plug Phoenix.LiveDashboard.RequestLogger,

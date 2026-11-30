@@ -86,3 +86,6 @@ config :phoenix_live_view,
 
 # Disable swoosh api client as it is only required for production adapters.
 config :swoosh, :api_client, false
+
+# Play corpus example videos from the bundled files in priv/corpus (see endpoint.ex)
+config :signbank, :corpus_media_url, "/corpus-media"

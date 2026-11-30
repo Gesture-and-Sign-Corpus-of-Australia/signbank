@@ -20,6 +20,26 @@ defmodule Signbank.Corpus do
   end
 
   @doc """
+  Strips ELAN transcription notation from an ID gloss annotation so it can be
+  matched against a sign's `id_gloss_annotation`:
+
+  - a `FALSE START:` prefix
+  - parenthesised notes, e.g. `(FALSE START)`
+  - trailing `+` (repetition)
+
+  Other prefixes such as `FS:` (fingerspelling) are part of the gloss and are kept.
+  """
+  def normalize_gloss(nil), do: ""
+
+  def normalize_gloss(text) when is_binary(text) do
+    text
+    |> String.replace(~r/^\s*FALSE START\s*:\s*/i, "")
+    |> String.replace(~r/\s*\([^)]*\)/, "")
+    |> String.replace(~r/\++\s*$/, "")
+    |> String.trim()
+  end
+
+  @doc """
   The part of the source video to play for an example, in milliseconds:
   the annotation plus `@playback_padding_ms` either side.
   """
