@@ -315,6 +315,77 @@ defmodule Signbank.Dictionary do
     )
   end
 
+  @related_sign_order [:synonym, :antonym, :see_also]
+
+  @doc """
+  Returns the signs related to `sign` (synonyms, antonyms, see also) as a list of
+  `{type, %Sign{}}` tuples: synonyms first, then antonyms, then see also, each
+  group sorted by ID gloss.
+
+  Relations are stored one way (`sign_a` → `sign_b`). Symmetric types (synonym,
+  antonym) are also returned when `sign` is `sign_b`; `see_also` is only shown
+  on the sign it was added to.
+
+  Unpublished related signs are hidden unless the scope can see unpublished
+  entries. Related signs are preloaded with what the basic view needs to show
+  a compact entry (video, regions, keywords, definitions).
+
+  ## Examples
+
+      iex> list_related_signs(%Sign{id: 1})
+      [{:synonym, %Sign{id_gloss: "house1a"}}]
+
+  """
+  def list_related_signs(sign, current_scope \\ nil)
+
+  def list_related_signs(%Sign{id: nil}, _current_scope), do: []
+
+  def list_related_signs(%Sign{id: sign_id}, current_scope) do
+    symmetric_types =
+      Enum.filter(
+        Signbank.Dictionary.SignRelation.relation_types(),
+        &Signbank.Dictionary.SignRelation.symmetric?/1
+      )
+
+    outgoing =
+      from r in Signbank.Dictionary.SignRelation,
+        where: r.sign_a_id == ^sign_id,
+        select: %{type: r.type, other_id: r.sign_b_id}
+
+    incoming =
+      from r in Signbank.Dictionary.SignRelation,
+        where: r.sign_b_id == ^sign_id and r.type in ^symmetric_types,
+        select: %{type: r.type, other_id: r.sign_a_id}
+
+    query =
+      from s in Sign,
+        join: r in subquery(union(outgoing, ^incoming)),
+        on: r.other_id == s.id,
+        where: s.id != ^sign_id,
+        order_by: [asc: fragment("lower(?)", s.id_gloss)],
+        select: {r.type, s},
+        preload: [
+          citation: [definitions: []],
+          definitions: [],
+          regions: [],
+          active_video: [],
+          keywords: []
+        ]
+
+    query =
+      case get_in(current_scope, [Access.key(:user), Access.key(:role)]) do
+        role when role in [:tech, :editor] -> query
+        _ -> from [s, _r] in query, where: s.published == true
+      end
+
+    query
+    |> Repo.all()
+    # a pair can be stored in both directions; show each related sign once per type
+    |> Enum.uniq_by(fn {type, s} -> {type, s.id} end)
+    # stable sort keeps gloss order within each type; synonyms first
+    |> Enum.sort_by(fn {type, _s} -> Enum.find_index(@related_sign_order, &(&1 == type)) end)
+  end
+
   def get_sign_by_phon_features!(handshape, location, current_scope \\ nil) do
     sign_order =
       Signbank.Dictionary.SignOrder.order_query(
