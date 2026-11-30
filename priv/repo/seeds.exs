@@ -69,6 +69,26 @@
 #   phonology: %{}
 # })
 
+# Signs used in the example corpus files (priv/corpus/tea_talk_*.eaf)
+for {id_gloss, annotation, keyword} <- [
+      {"same1a", "SAME", "same"},
+      {"taste", "TASTE", "taste"},
+      {"wake1a", "WAKE", "wake"},
+      {"activity1a", "ACTIVITY", "activity"},
+      {"yes1a", "YES", "yes"},
+      {"like1a", "LIKE", "like"}
+    ] do
+  Signbank.Repo.insert!(%Signbank.Dictionary.Sign{
+    id_gloss: id_gloss,
+    type: :citation,
+    id_gloss_annotation: annotation,
+    keywords: [%Signbank.Dictionary.SignKeyword{text: keyword}],
+    published: true,
+    morphology: %{},
+    phonology: %{}
+  })
+end
+
 # Signbank.Repo.insert!(%Signbank.Accounts.User{
 #   email: "test123@gmail.com",
 #   role: :tech

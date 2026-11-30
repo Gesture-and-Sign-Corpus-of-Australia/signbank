@@ -1,0 +1,197 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ANNOTATION_DOCUMENT AUTHOR="" DATE="2026-10-15T10:53:10+10:00"
+    FORMAT="3.0" VERSION="3.0"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.mpi.nl/tools/elan/EAFv3.0.xsd">
+    <HEADER MEDIA_FILE="" TIME_UNITS="milliseconds">
+        <MEDIA_DESCRIPTOR
+            MEDIA_URL="./tea_talk_hl.mp4"
+            MIME_TYPE="video/mp4" RELATIVE_MEDIA_URL="./tea_talk_hl.mp4"/>
+        <PROPERTY NAME="URN">urn:nl-mpi-tools-elan-eaf:52c1651c-7d52-49d5-94e2-ba6cdeadfba9</PROPERTY>
+        <PROPERTY NAME="lastUsedAnnotationId">26</PROPERTY>
+    </HEADER>
+    <TIME_ORDER>
+        <TIME_SLOT TIME_SLOT_ID="ts1" TIME_VALUE="410"/>
+        <TIME_SLOT TIME_SLOT_ID="ts2" TIME_VALUE="420"/>
+        <TIME_SLOT TIME_SLOT_ID="ts3" TIME_VALUE="650"/>
+        <TIME_SLOT TIME_SLOT_ID="ts4" TIME_VALUE="760"/>
+        <TIME_SLOT TIME_SLOT_ID="ts5" TIME_VALUE="760"/>
+        <TIME_SLOT TIME_SLOT_ID="ts6" TIME_VALUE="1550"/>
+        <TIME_SLOT TIME_SLOT_ID="ts7" TIME_VALUE="1550"/>
+        <TIME_SLOT TIME_SLOT_ID="ts8" TIME_VALUE="1620"/>
+        <TIME_SLOT TIME_SLOT_ID="ts9" TIME_VALUE="1620"/>
+        <TIME_SLOT TIME_SLOT_ID="ts10" TIME_VALUE="1960"/>
+        <TIME_SLOT TIME_SLOT_ID="ts11" TIME_VALUE="1960"/>
+        <TIME_SLOT TIME_SLOT_ID="ts12" TIME_VALUE="2120"/>
+        <TIME_SLOT TIME_SLOT_ID="ts13" TIME_VALUE="2120"/>
+        <TIME_SLOT TIME_SLOT_ID="ts14" TIME_VALUE="2700"/>
+        <TIME_SLOT TIME_SLOT_ID="ts15" TIME_VALUE="2700"/>
+        <TIME_SLOT TIME_SLOT_ID="ts16" TIME_VALUE="3160"/>
+        <TIME_SLOT TIME_SLOT_ID="ts17" TIME_VALUE="3160"/>
+        <TIME_SLOT TIME_SLOT_ID="ts18" TIME_VALUE="3510"/>
+        <TIME_SLOT TIME_SLOT_ID="ts19" TIME_VALUE="3510"/>
+        <TIME_SLOT TIME_SLOT_ID="ts20" TIME_VALUE="3750"/>
+        <TIME_SLOT TIME_SLOT_ID="ts21" TIME_VALUE="3750"/>
+        <TIME_SLOT TIME_SLOT_ID="ts22" TIME_VALUE="4120"/>
+        <TIME_SLOT TIME_SLOT_ID="ts23" TIME_VALUE="4120"/>
+        <TIME_SLOT TIME_SLOT_ID="ts24" TIME_VALUE="4290"/>
+        <TIME_SLOT TIME_SLOT_ID="ts25" TIME_VALUE="4780"/>
+        <TIME_SLOT TIME_SLOT_ID="ts26" TIME_VALUE="4787"/>
+        <TIME_SLOT TIME_SLOT_ID="ts27" TIME_VALUE="4970"/>
+        <TIME_SLOT TIME_SLOT_ID="ts28" TIME_VALUE="4975"/>
+        <TIME_SLOT TIME_SLOT_ID="ts29" TIME_VALUE="5750"/>
+        <TIME_SLOT TIME_SLOT_ID="ts30" TIME_VALUE="6075"/>
+        <TIME_SLOT TIME_SLOT_ID="ts31" TIME_VALUE="6275"/>
+        <TIME_SLOT TIME_SLOT_ID="ts32" TIME_VALUE="6295"/>
+        <TIME_SLOT TIME_SLOT_ID="ts33" TIME_VALUE="6485"/>
+        <TIME_SLOT TIME_SLOT_ID="ts34" TIME_VALUE="6560"/>
+        <TIME_SLOT TIME_SLOT_ID="ts35" TIME_VALUE="6560"/>
+        <TIME_SLOT TIME_SLOT_ID="ts36" TIME_VALUE="7540"/>
+        <TIME_SLOT TIME_SLOT_ID="ts37" TIME_VALUE="7540"/>
+        <TIME_SLOT TIME_SLOT_ID="ts38" TIME_VALUE="7545"/>
+    </TIME_ORDER>
+    <TIER ANNOTATOR="DW" LINGUISTIC_TYPE_REF="default-lt"
+        PARTICIPANT="HL" TIER_ID="RH-IDgloss">
+        <ANNOTATION>
+            <ALIGNABLE_ANNOTATION ANNOTATION_ID="a1"
+                TIME_SLOT_REF1="ts2" TIME_SLOT_REF2="ts3">
+                <ANNOTATION_VALUE>PRO1</ANNOTATION_VALUE>
+            </ALIGNABLE_ANNOTATION>
+        </ANNOTATION>
+        <ANNOTATION>
+            <ALIGNABLE_ANNOTATION ANNOTATION_ID="a2"
+                TIME_SLOT_REF1="ts4" TIME_SLOT_REF2="ts6">
+                <ANNOTATION_VALUE>SAME+</ANNOTATION_VALUE>
+            </ALIGNABLE_ANNOTATION>
+        </ANNOTATION>
+        <ANNOTATION>
+            <ALIGNABLE_ANNOTATION ANNOTATION_ID="a3"
+                TIME_SLOT_REF1="ts8" TIME_SLOT_REF2="ts10">
+                <ANNOTATION_VALUE>TASTE(FALSE START)</ANNOTATION_VALUE>
+            </ALIGNABLE_ANNOTATION>
+        </ANNOTATION>
+        <ANNOTATION>
+            <ALIGNABLE_ANNOTATION ANNOTATION_ID="a4"
+                TIME_SLOT_REF1="ts12" TIME_SLOT_REF2="ts14">
+                <ANNOTATION_VALUE>WAKE</ANNOTATION_VALUE>
+            </ALIGNABLE_ANNOTATION>
+        </ANNOTATION>
+        <ANNOTATION>
+            <ALIGNABLE_ANNOTATION ANNOTATION_ID="a5"
+                TIME_SLOT_REF1="ts16" TIME_SLOT_REF2="ts18">
+                <ANNOTATION_VALUE>WAKE</ANNOTATION_VALUE>
+            </ALIGNABLE_ANNOTATION>
+        </ANNOTATION>
+        <ANNOTATION>
+            <ALIGNABLE_ANNOTATION ANNOTATION_ID="a6"
+                TIME_SLOT_REF1="ts20" TIME_SLOT_REF2="ts22">
+                <ANNOTATION_VALUE>ACTIVITY</ANNOTATION_VALUE>
+            </ALIGNABLE_ANNOTATION>
+        </ANNOTATION>
+        <ANNOTATION>
+            <ALIGNABLE_ANNOTATION ANNOTATION_ID="a7"
+                TIME_SLOT_REF1="ts24" TIME_SLOT_REF2="ts25">
+                <ANNOTATION_VALUE>AGAIN</ANNOTATION_VALUE>
+            </ALIGNABLE_ANNOTATION>
+        </ANNOTATION>
+    </TIER>
+    <TIER ANNOTATOR="DW" LINGUISTIC_TYPE_REF="default-lt"
+        PARTICIPANT="HL" TIER_ID="LH-IDgloss">
+        <ANNOTATION>
+            <ALIGNABLE_ANNOTATION ANNOTATION_ID="a8"
+                TIME_SLOT_REF1="ts5" TIME_SLOT_REF2="ts7">
+                <ANNOTATION_VALUE>SAME+</ANNOTATION_VALUE>
+            </ALIGNABLE_ANNOTATION>
+        </ANNOTATION>
+        <ANNOTATION>
+            <ALIGNABLE_ANNOTATION ANNOTATION_ID="a9"
+                TIME_SLOT_REF1="ts9" TIME_SLOT_REF2="ts11">
+                <ANNOTATION_VALUE>FALSE START:TASTE</ANNOTATION_VALUE>
+            </ALIGNABLE_ANNOTATION>
+        </ANNOTATION>
+        <ANNOTATION>
+            <ALIGNABLE_ANNOTATION ANNOTATION_ID="a10"
+                TIME_SLOT_REF1="ts13" TIME_SLOT_REF2="ts15">
+                <ANNOTATION_VALUE>WAKE</ANNOTATION_VALUE>
+            </ALIGNABLE_ANNOTATION>
+        </ANNOTATION>
+        <ANNOTATION>
+            <ALIGNABLE_ANNOTATION ANNOTATION_ID="a11"
+                TIME_SLOT_REF1="ts17" TIME_SLOT_REF2="ts19">
+                <ANNOTATION_VALUE>WAKE</ANNOTATION_VALUE>
+            </ALIGNABLE_ANNOTATION>
+        </ANNOTATION>
+        <ANNOTATION>
+            <ALIGNABLE_ANNOTATION ANNOTATION_ID="a12"
+                TIME_SLOT_REF1="ts21" TIME_SLOT_REF2="ts23">
+                <ANNOTATION_VALUE>ACTIVITY</ANNOTATION_VALUE>
+            </ALIGNABLE_ANNOTATION>
+        </ANNOTATION>
+    </TIER>
+    <TIER ANNOTATOR="DW" LINGUISTIC_TYPE_REF="default-lt"
+        PARTICIPANT="PL" TIER_ID="PL left hand">
+        <ANNOTATION>
+            <ALIGNABLE_ANNOTATION ANNOTATION_ID="a13"
+                TIME_SLOT_REF1="ts27" TIME_SLOT_REF2="ts29">
+                <ANNOTATION_VALUE>YES</ANNOTATION_VALUE>
+            </ALIGNABLE_ANNOTATION>
+        </ANNOTATION>
+        <ANNOTATION>
+            <ALIGNABLE_ANNOTATION ANNOTATION_ID="a14"
+                TIME_SLOT_REF1="ts30" TIME_SLOT_REF2="ts31">
+                <ANNOTATION_VALUE>PRO2</ANNOTATION_VALUE>
+            </ALIGNABLE_ANNOTATION>
+        </ANNOTATION>
+        <ANNOTATION>
+            <ALIGNABLE_ANNOTATION ANNOTATION_ID="a15"
+                TIME_SLOT_REF1="ts32" TIME_SLOT_REF2="ts33">
+                <ANNOTATION_VALUE>LIKE</ANNOTATION_VALUE>
+            </ALIGNABLE_ANNOTATION>
+        </ANNOTATION>
+        <ANNOTATION>
+            <ALIGNABLE_ANNOTATION ANNOTATION_ID="a16"
+                TIME_SLOT_REF1="ts34" TIME_SLOT_REF2="ts36">
+                <ANNOTATION_VALUE>FS:T-E-A</ANNOTATION_VALUE>
+            </ALIGNABLE_ANNOTATION>
+        </ANNOTATION>
+    </TIER>
+    <TIER ANNOTATOR="DW" LINGUISTIC_TYPE_REF="default-lt"
+        PARTICIPANT="PL" TIER_ID="PL right hand">
+        <ANNOTATION>
+            <ALIGNABLE_ANNOTATION ANNOTATION_ID="a17"
+                TIME_SLOT_REF1="ts35" TIME_SLOT_REF2="ts37">
+                <ANNOTATION_VALUE>FS:T-E-A</ANNOTATION_VALUE>
+            </ALIGNABLE_ANNOTATION>
+        </ANNOTATION>
+    </TIER>
+    <TIER ANNOTATOR="DW" LINGUISTIC_TYPE_REF="default-lt"
+        PARTICIPANT="HL" TIER_ID="FreeTransl">
+        <ANNOTATION>
+            <ALIGNABLE_ANNOTATION ANNOTATION_ID="a21"
+                TIME_SLOT_REF1="ts1" TIME_SLOT_REF2="ts26">
+                <ANNOTATION_VALUE>I'm the same I wake up rejuvenated again.</ANNOTATION_VALUE>
+            </ALIGNABLE_ANNOTATION>
+        </ANNOTATION>
+    </TIER>
+    <TIER ANNOTATOR="DW" LINGUISTIC_TYPE_REF="default-lt"
+        PARTICIPANT="PL" TIER_ID="PL free interpretation">
+        <ANNOTATION>
+            <ALIGNABLE_ANNOTATION ANNOTATION_ID="a23"
+                TIME_SLOT_REF1="ts28" TIME_SLOT_REF2="ts38">
+                <ANNOTATION_VALUE>Yes you like tea</ANNOTATION_VALUE>
+            </ALIGNABLE_ANNOTATION>
+        </ANNOTATION>
+    </TIER>
+    <LINGUISTIC_TYPE GRAPHIC_REFERENCES="false"
+        LINGUISTIC_TYPE_ID="default-lt" TIME_ALIGNABLE="true"/>
+    <LINGUISTIC_TYPE CONSTRAINTS="Included_In"
+        GRAPHIC_REFERENCES="false" LINGUISTIC_TYPE_ID="gloss signs" TIME_ALIGNABLE="true"/>
+    <LINGUISTIC_TYPE CONSTRAINTS="Included_In"
+        GRAPHIC_REFERENCES="false" LINGUISTIC_TYPE_ID="gloss" TIME_ALIGNABLE="true"/>
+    <CONSTRAINT
+        DESCRIPTION="Time subdivision of parent annotation's time interval, no time gaps allowed within this interval" STEREOTYPE="Time_Subdivision"/>
+    <CONSTRAINT
+        DESCRIPTION="Symbolic subdivision of a parent annotation. Annotations refering to the same parent are ordered" STEREOTYPE="Symbolic_Subdivision"/>
+    <CONSTRAINT DESCRIPTION="1-1 association with a parent annotation" STEREOTYPE="Symbolic_Association"/>
+    <CONSTRAINT
+        DESCRIPTION="Time alignable annotations within the parent annotation's time interval, gaps are allowed" STEREOTYPE="Included_In"/>
+</ANNOTATION_DOCUMENT>
