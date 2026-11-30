@@ -28,16 +28,34 @@ defmodule Signbank.Dictionary.SignRelation do
   end
 
   @doc false
-  def changeset(definition, attrs) do
+  def changeset(relation, attrs) do
     required_fields = [
-      :sign_id,
-      :region
+      :sign_a_id,
+      :sign_b_id,
+      :type
     ]
 
-    definition
+    relation
     |> cast(attrs, required_fields)
     |> validate_required(required_fields)
+    |> validate_not_self_relation()
+    |> foreign_key_constraint(:sign_a_id)
+    |> foreign_key_constraint(:sign_b_id)
     |> unique_constraint(:id, name: "sign_relations_pkey")
-    |> unique_constraint([:sign_id, :region], name: "sign_sign_relations_unique")
   end
+
+  defp validate_not_self_relation(changeset) do
+    if get_field(changeset, :sign_a_id) != nil and
+         get_field(changeset, :sign_a_id) == get_field(changeset, :sign_b_id) do
+      add_error(changeset, :sign_b_id, "a sign cannot be related to itself")
+    else
+      changeset
+    end
+  end
+
+  @doc """
+  Whether a relation type reads the same in both directions. Synonyms and
+  antonyms are symmetric, so a relation stored as A→B is also shown on B's page.
+  """
+  def symmetric?(type), do: type in [:antonym, :synonym]
 end

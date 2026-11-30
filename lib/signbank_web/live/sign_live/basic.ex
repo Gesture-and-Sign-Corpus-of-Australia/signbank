@@ -113,43 +113,63 @@ defmodule SignbankWeb.SignLive.Basic do
   @impl true
   def render(assigns) do
     if :sign in Map.keys(assigns) do
+      assigns =
+        assign(assigns,
+          sense_groups: definition_groups(assigns.sign),
+          note_groups: note_groups(assigns.sign)
+        )
+
       ~H"""
-      <Layouts.app flash={@flash} current_scope={@current_scope}>
+      <Layouts.app flash={@flash} current_scope={@current_scope} wide>
         <div
           id="crude-preference-handler"
           phx-hook="CrudePreferenceHandler"
           data-logged-in={@current_scope != nil}
         >
         </div>
-        <nav class="flex flex-col w-full md:w-unset md:flex-row justify-between mt-4">
-          <div class="flex flex-col w-full md:w-unset md:flex-row gap-4 self-end">
-            <.entry_nav sign={@sign} current_scope={@current_scope} />
-            <div :if={!@sign.published} class="bg-striped p-2">This entry is not published.</div>
-          </div>
-          <.search_results
-            current={@sign.id_gloss}
-            search_results={assigns[:search_results]}
-            query_params={@query_params}
-            sign={@sign}
-            current_scope={@current_scope}
-          />
-        </nav>
+        <h1 class="sr-only">
+          {gettext("Auslan sign")}: {@sign.id_gloss_annotation || @sign.id_gloss}
+        </h1>
 
-        <%!-- TODO: move onto video --%>
-        <div :if={@sign.sense_number} class="level">
-          <p :if={@sign.sense_number == 1}>
+        <%!-- Toolbar: matches + detailed view line up with the video column,
+             prev/next with the definitions column. --%>
+        <div class="grid gap-x-12 gap-y-3 pt-2 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-center">
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <.search_results
+              current={@sign.id_gloss}
+              search_results={assigns[:search_results]}
+              query_params={@query_params}
+              sign={@sign}
+              current_scope={@current_scope}
+            />
+            <.view_link sign={@sign} view={:basic} class="ml-auto" />
+          </div>
+          <div class="flex lg:justify-end">
+            <.entry_nav sign={@sign} current_scope={@current_scope} show_view_link={false} />
+          </div>
+        </div>
+
+        <div :if={!@sign.published} class="bg-striped rounded-box px-3 py-2 text-sm font-bold">
+          {gettext("This entry is not published.")}
+        </div>
+
+        <div :if={@sign.sense_number} role="note" class="alert alert-info alert-soft text-sm">
+          <.icon name="hero-information-circle" class="size-5 shrink-0" />
+          <span :if={@sign.sense_number == 1}>
             {gettext(
               "This sign has two or more completely separate meanings. Click Next to see the other ones."
             )}
-          </p>
-          <p :if={@sign.sense_number > 1}>
+          </span>
+          <span :if={@sign.sense_number > 1}>
             {gettext(
               "This sign has two or more completely separate meanings. Click Next and Previous to see the other ones."
             )}
-          </p>
+          </span>
         </div>
-        <div class="flex gap-4 flex-col md:flex-row">
-          <div class="w-full md:w-[60vw] max-w-[450px] grow-0 shrink-0">
+
+        <%!-- Stacks on mobile as: video, keyword, definitions, notes. --%>
+        <div class="grid gap-x-12 gap-y-8 pt-2 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] items-start">
+          <div class="flex flex-col gap-4 min-w-0">
             <.live_component
               module={VideoScroller}
               counter={0}
@@ -164,40 +184,21 @@ defmodule SignbankWeb.SignLive.Basic do
               gloss={@sign.id_gloss_annotation}
               version={:modal}
             />
-            <div :if={Enum.count(@sign.suggested_signs) > 0} style="margin-top: 0.5em">
-              <h2>Suggested signs</h2>
-              <ul class="flex gap-2">
-                <li :for={suggestion <- Enum.sort_by(@sign.suggested_signs, & &1.url)}>
-                  <.modal id={"suggesed_sign_modal_#{suggestion.id}"}>
-                    <video controls autoplay muted class="w-full md:mx-auto md:mt-8 md:w-4/5">
-                      <source src={"#{Application.fetch_env!(:signbank, :media_url)}/#{suggestion.url}"} />
-                    </video>
-                    <p :if={suggestion.description} class="mt-2">
-                      {suggestion.description}
-                    </p>
-                  </.modal>
-                  <%!-- with preload="metadata" this functions as a thumbnail, although its not ideal --%>
-                  <%!-- phx-click={show_modal("suggesed_sign_modal_#{suggestion.id}")} --%>
-                  <video
-                    onclick={"suggesed_sign_modal_#{suggestion.id}.showModal()"}
-                    preload="metadata"
-                    muted
-                    width="100"
-                  >
-                    <source src={"#{Application.fetch_env!(:signbank, :media_url)}/#{suggestion.url}"} />
-                  </video>
-                </li>
-              </ul>
-            </div>
+            <.suggested_signs suggested_signs={@sign.suggested_signs} />
           </div>
-          <div>
-            <.definitions type={:basic} sign={@sign} />
+
+          <div class="flex flex-col gap-6 min-w-0">
+            <.sign_definition :if={@sense_groups != []} groups={@sense_groups} />
+            <.usage_note :for={{type, notes} <- @note_groups} type={type} notes={notes} />
           </div>
         </div>
 
-        <div>
-          <%!-- TODO: add seealso/ant collapsible embeds here --%>
-        </div>
+        <.related_signs
+          related_signs={assigns[:related_signs] || []}
+          filter={assigns[:related_filter] || :all}
+          page={assigns[:related_page] || 1}
+          query_params={@query_params}
+        />
       </Layouts.app>
       """
     else
@@ -269,10 +270,15 @@ defmodule SignbankWeb.SignLive.Basic do
 
   @impl true
   def handle_params(%{"id" => id_gloss} = params, _url, socket) do
+    sign = load_sign(id_gloss, socket.assigns.current_scope)
+
     {:noreply,
      assign(
        socket,
-       sign: load_sign(id_gloss, socket.assigns.current_scope)
+       sign: sign,
+       related_signs: load_related_signs(sign, socket.assigns.current_scope),
+       related_filter: :all,
+       related_page: 1
      )}
   end
 
@@ -356,6 +362,24 @@ defmodule SignbankWeb.SignLive.Basic do
   end
 
   @impl true
+  def handle_event("related_filter", %{"type" => type}, socket) do
+    filter =
+      Enum.find([:all | Dictionary.SignRelation.relation_types()], :all, &(Atom.to_string(&1) == type))
+
+    {:noreply, assign(socket, related_filter: filter, related_page: 1)}
+  end
+
+  def handle_event("related_page", %{"page" => page}, socket) do
+    page =
+      case Integer.parse(to_string(page)) do
+        {n, _} when n >= 1 -> n
+        _ -> 1
+      end
+
+    # related_signs/1 clamps the page to the last one
+    {:noreply, assign(socket, related_page: page)}
+  end
+
   def handle_event("update_crude_preference", %{"allow_crude" => allow_crude}, socket) do
     crude_preference = allow_crude == "true"
     {:noreply, assign(socket, :allow_crude_signs, crude_preference)}
@@ -445,6 +469,11 @@ defmodule SignbankWeb.SignLive.Basic do
     end
   end
 
+  def load_related_signs(%Dictionary.Sign{} = sign, current_scope),
+    do: Dictionary.list_related_signs(sign, current_scope)
+
+  def load_related_signs(_sign, _current_scope), do: []
+
   def persist_query_params(params) do
     Map.filter(params, fn {key, val} -> key in ["hs", "loc", "q", "page"] and val not in ["", nil] end)
   end
@@ -455,20 +484,359 @@ defmodule SignbankWeb.SignLive.Basic do
 
   defp keywords(assigns) do
     ~H"""
-    <p>
-      <strong>Keywords:</strong>
-      <%= case @sign.keywords do %>
-        <% [] -> %>
-          <em>this entry has no keywords</em>
-        <% keywords -> %>
-          <%= for {%{text: keyword}, index} <- Enum.with_index(keywords, 1) do %>
-            <span class={if keyword == @search_term, do: "font-bold"}>{keyword}</span><span :if={
-              index < Enum.count(keywords)
-            }>, </span>
-          <% end %>
+    <p :if={@sign.keywords != []} class="text-base">
+      <span class="text-base-content/70">
+        {ngettext("Keyword:", "Keywords:", Enum.count(@sign.keywords))}
+      </span>
+      <%= for {%{text: keyword}, i} <- Enum.with_index(@sign.keywords) do %>
+        <span class={[
+          @search_term && String.downcase(keyword) == String.downcase(@search_term) && "font-bold"
+        ]}>{keyword}</span><span :if={i < Enum.count(@sign.keywords) - 1}>,</span>
       <% end %>
     </p>
     """
+  end
+
+  attr :suggested_signs, :list, required: true
+
+  defp suggested_signs(assigns) do
+    ~H"""
+    <section :if={@suggested_signs != []} aria-labelledby="suggested-signs-heading">
+      <h2 id="suggested-signs-heading" class="text-sm font-bold text-base-content/70 mb-2">
+        {gettext("Suggested signs")}
+      </h2>
+      <ul class="flex flex-wrap gap-2">
+        <li :for={suggestion <- Enum.sort_by(@suggested_signs, & &1.url)}>
+          <.modal id={"suggesed_sign_modal_#{suggestion.id}"}>
+            <video controls autoplay muted class="w-full md:mx-auto md:mt-8 md:w-4/5">
+              <source src={"#{Application.fetch_env!(:signbank, :media_url)}/#{suggestion.url}"} />
+            </video>
+            <p :if={suggestion.description} class="mt-2">
+              {suggestion.description}
+            </p>
+          </.modal>
+          <%!-- a real button so the thumbnail is reachable by keyboard --%>
+          <button
+            type="button"
+            class="block rounded-box overflow-hidden border border-base-300 hover:border-base-content/40 focus-visible:outline-2 focus-visible:outline-offset-2"
+            onclick={"suggesed_sign_modal_#{suggestion.id}.showModal()"}
+            aria-label={suggestion.description || gettext("Play suggested sign")}
+          >
+            <%!-- with preload="metadata" this functions as a thumbnail, although its not ideal --%>
+            <video preload="metadata" muted width="100" tabindex="-1" class="pointer-events-none">
+              <source src={"#{Application.fetch_env!(:signbank, :media_url)}/#{suggestion.url}"} />
+            </video>
+          </button>
+        </li>
+      </ul>
+    </section>
+    """
+  end
+
+  attr :groups, :list, required: true, doc: "`[{role, [%Definition{}]}]`, notes excluded"
+
+  # "Sign Definition" card: senses numbered within each role, with the
+  # "English = ..." tail of each definition on its own line.
+  defp sign_definition(assigns) do
+    groups =
+      for {role, defs} <- assigns.groups do
+        {role, Enum.map(defs, fn d -> {d, split_english(d.text)} end)}
+      end
+
+    assigns =
+      assign(assigns,
+        groups: groups,
+        count: groups |> Enum.map(fn {_, defs} -> length(defs) end) |> Enum.sum()
+      )
+
+    ~H"""
+    <section aria-labelledby="sign-definition-heading" class="definitions flex flex-col gap-3">
+      <div class="flex items-baseline justify-between gap-4">
+        <h2 id="sign-definition-heading" class="text-2xl font-bold text-purple">
+          {gettext("Sign Definition")}
+        </h2>
+        <span class="text-sm text-base-content/60 whitespace-nowrap">
+          {ngettext("%{count} definition", "%{count} definitions", @count)}
+        </span>
+      </div>
+      <div
+        :for={{role, defs} <- @groups}
+        class="definition overflow-hidden rounded-2xl border border-base-300 bg-white"
+      >
+        <h3 class="border-b border-base-300 bg-[#ebe8f6] px-5 py-3 text-lg font-bold text-purple">
+          {role |> definition_role_to_string() |> String.capitalize()}
+        </h3>
+        <ol class="definition__senses divide-y divide-base-300 px-5">
+          <li
+            :for={{{definition, {sense, english}}, i} <- Enum.with_index(defs, 1)}
+            class="flex gap-4 py-4"
+          >
+            <span
+              :if={length(defs) > 1}
+              aria-hidden="true"
+              class="mt-0.5 grid size-7 shrink-0 place-items-center rounded-md bg-[#ebe8f6] text-sm font-bold text-purple"
+            >
+              {i}
+            </span>
+            <div class="min-w-0 leading-relaxed">
+              <p class="flex items-start gap-2">
+                <.icon
+                  :if={not definition.published}
+                  name="hero-eye-slash"
+                  class="size-5 shrink-0 mt-0.5"
+                />
+                <span :if={not definition.published} class="sr-only">{gettext("Unpublished:")}</span>
+                <span>{sense}</span>
+              </p>
+              <p :if={english} class="mt-2 text-sm text-base-content/60 [&_b]:text-purple">
+                {Phoenix.HTML.raw(english)}
+              </p>
+              <video
+                :if={definition.url}
+                id={definition.url}
+                controls
+                muted
+                width="200"
+                class="mt-2 rounded-sm"
+                phx-hook="VideoAutoplay"
+              >
+                <source src={"#{Application.fetch_env!(:signbank, :media_url)}/#{definition.url}"} />
+              </video>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </section>
+    """
+  end
+
+  attr :type, :atom, required: true, doc: "a `Signbank.Dictionary.Note` type"
+  attr :notes, :list, required: true
+  attr :class, :any, default: nil
+
+  # Yellow callout for a sign's notes (from the notes table), one per note type.
+  defp usage_note(assigns) do
+    ~H"""
+    <section
+      aria-labelledby={"note-heading-#{@type}"}
+      class={["flex gap-4 rounded-2xl bg-[#fdf3c8] p-6", @class]}
+    >
+      <span
+        aria-hidden="true"
+        class="grid size-9 shrink-0 place-items-center rounded-full bg-[#f6d54a] text-[#5a4300]"
+      >
+        <.icon name="hero-information-circle" class="size-6" />
+      </span>
+      <div class="min-w-0">
+        <h2 id={"note-heading-#{@type}"} class="font-bold text-[#4a3a00]">
+          {if @type == :note, do: gettext("Usage note"), else: Dictionary.Note.type_to_string(@type)}
+        </h2>
+        <p :for={note <- @notes} class="mt-1 leading-relaxed text-[#4a3a00]">
+          <.icon :if={not note.published} name="hero-eye-slash" class="size-4" />
+          {Phoenix.HTML.raw(bold_glosses(note.text))}
+        </p>
+      </div>
+    </section>
+    """
+  end
+
+  # Notes refer to other signs by their gloss in capitals (e.g. "for FRUIT");
+  # bold those words
+  defp bold_glosses(nil), do: ""
+
+  defp bold_glosses(text) do
+    text
+    |> Phoenix.HTML.html_escape()
+    |> Phoenix.HTML.safe_to_string()
+    |> then(&Regex.replace(~r/\b(\p{Lu}[\p{Lu}\d-]+)\b/u, &1, "<strong>\\1</strong>"))
+  end
+
+  @related_per_page 6
+
+  attr :related_signs, :list, required: true, doc: "list of `{type, %Sign{}}`"
+  attr :filter, :atom, default: :all
+  attr :page, :integer, default: 1
+  attr :query_params, :map, default: %{}
+
+  # Grid of related-sign cards, filterable by relation type and paginated.
+  # The filter and page live in the LiveView ("related_filter"/"related_page").
+  defp related_signs(assigns) do
+    counts = Enum.frequencies_by(assigns.related_signs, fn {type, _} -> type end)
+
+    filtered =
+      if assigns.filter == :all,
+        do: assigns.related_signs,
+        else: Enum.filter(assigns.related_signs, fn {type, _} -> type == assigns.filter end)
+
+    total = length(filtered)
+    pages = max(1, ceil(total / @related_per_page))
+    page = assigns.page |> max(1) |> min(pages)
+    first = (page - 1) * @related_per_page
+
+    assigns =
+      assign(assigns,
+        tabs:
+          [{:all, length(assigns.related_signs)}] ++
+            for(type <- [:antonym, :synonym, :see_also], counts[type], do: {type, counts[type]}),
+        shown: Enum.slice(filtered, first, @related_per_page),
+        total: total,
+        pages: pages,
+        page: page,
+        first: first
+      )
+
+    ~H"""
+    <section
+      :if={@related_signs != []}
+      id="related-signs"
+      aria-labelledby="related-signs-heading"
+      aria-describedby="related-signs-help"
+      class="border-t border-base-300 pt-10 mt-12"
+    >
+      <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h2 id="related-signs-heading" class="text-3xl font-bold text-purple">
+            {gettext("Related signs")}
+          </h2>
+          <p id="related-signs-help" class="mt-2 text-base-content/70">
+            {gettext("Explore the synonyms, antonyms and other related signs.")}
+          </p>
+        </div>
+        <div
+          role="group"
+          aria-label={gettext("Show related signs by type")}
+          class="inline-flex flex-wrap gap-1 rounded-xl bg-[#ebe8f6] p-1"
+        >
+          <button
+            :for={{type, count} <- @tabs}
+            type="button"
+            phx-click="related_filter"
+            phx-value-type={type}
+            aria-pressed={to_string(@filter == type)}
+            class={[
+              "inline-flex items-center gap-2 rounded-lg px-4 py-2 font-bold",
+              if(@filter == type,
+                do: "bg-purple text-white",
+                else: "text-purple hover:bg-[#ebe8f6]"
+              )
+            ]}
+          >
+            {relation_label(type)} <span class="tabular-nums">{count}</span>
+          </button>
+        </div>
+      </div>
+
+      <ul class="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+        <li
+          :for={{type, related} <- @shown}
+          id={"related_sign_#{type}_#{related.id}"}
+          class="flex flex-col overflow-hidden rounded-2xl border border-base-300 bg-white"
+        >
+          <div class={["related-frame rounded-2xl p-2", "related-frame--#{type}"]}>
+            <div class="relative aspect-video overflow-hidden rounded-xl bg-purple">
+              <span class={[
+                "related-chip absolute left-2 top-2 z-10 rounded-md px-2 py-0.5 text-sm",
+                "related-chip--#{type}"
+              ]}>
+                {Dictionary.SignRelation.relation_to_string(type)}
+              </span>
+              <%= if related.active_video do %>
+                <%!-- preload="metadata" shows the first frame without downloading the clip --%>
+                <video
+                  controls
+                  muted
+                  playsinline
+                  preload="metadata"
+                  class="size-full object-cover"
+                  aria-label={gettext("Video of the sign %{gloss}", gloss: related_title(related))}
+                >
+                  <source src={"#{Application.fetch_env!(:signbank, :media_url)}/#{related.active_video.url}"} />
+                </video>
+              <% else %>
+                <p class="grid size-full place-items-center text-sm text-white/70">
+                  {gettext("This entry has no video")}
+                </p>
+              <% end %>
+            </div>
+          </div>
+          <.link
+            navigate={~p"/dictionary/sign/#{related.id_gloss}?#{@query_params}"}
+            class="group flex items-center justify-between gap-3 px-6 py-5 hover:bg-purple/5"
+          >
+            <span class="min-w-0">
+              <span class="block truncate text-2xl font-bold text-purple group-hover:underline">
+                {related_title(related)}
+              </span>
+              <span :if={!related.published} class="badge badge-sm badge-warning badge-soft mt-1">
+                {gettext("not published")}
+              </span>
+            </span>
+            <.icon name="hero-arrow-up-right" class="size-5 shrink-0 text-purple" />
+          </.link>
+        </li>
+      </ul>
+
+      <nav
+        aria-label={gettext("Related signs pages")}
+        class="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-base-300 pt-6"
+      >
+        <p class="text-base-content/70" aria-live="polite">
+          {gettext("Showing %{from}–%{to} of %{total} signs",
+            from: min(@first + 1, @total),
+            to: @first + length(@shown),
+            total: @total
+          )}
+        </p>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            phx-click="related_page"
+            phx-value-page={@page - 1}
+            disabled={@page <= 1}
+            class="rounded-lg bg-[#ebe8f6] px-5 py-2 text-purple disabled:opacity-50"
+          >
+            {gettext("Previous")}
+          </button>
+          <button
+            :for={n <- 1..@pages}
+            type="button"
+            phx-click="related_page"
+            phx-value-page={n}
+            aria-current={if n == @page, do: "page"}
+            class={[
+              "min-w-10 rounded-lg px-3 py-2 font-bold tabular-nums",
+              if(n == @page, do: "bg-purple text-white", else: "bg-[#ebe8f6] text-purple")
+            ]}
+          >
+            {n}
+          </button>
+          <button
+            type="button"
+            phx-click="related_page"
+            phx-value-page={@page + 1}
+            disabled={@page >= @pages}
+            class="rounded-lg bg-[#ebe8f6] px-5 py-2 text-purple disabled:opacity-50"
+          >
+            {gettext("Next")}
+          </button>
+        </div>
+      </nav>
+    </section>
+    """
+  end
+
+  defp relation_label(:all), do: gettext("All")
+  defp relation_label(type), do: Dictionary.SignRelation.relation_to_string(type)
+
+  # "APPLE (B)" -> "Apple (B)", as in the design
+  defp related_title(sign) do
+    (sign.id_gloss_annotation || sign.id_gloss)
+    |> String.downcase()
+    |> then(
+      &Regex.replace(~r/(^|[\s(\-\/])(\p{L})/u, &1, fn _, pre, letter ->
+        pre <> String.upcase(letter)
+      end)
+    )
   end
 
   defp search_results(assigns) do
@@ -505,40 +873,38 @@ defmodule SignbankWeb.SignLive.Basic do
         handshape: handshape,
         location: location,
         current_sign_has_search_term: current_sign_has_search_term,
-        first_matching_sign: first_matching_sign
+        first_matching_sign: first_matching_sign,
+        match_count: Enum.count(assigns[:search_results] || [])
       )
 
     ~H"""
-    <div class="border-none flex flex-row justify-self-end justify-end items-center text-right">
+    <div class="flex flex-row items-center">
       <!-- Go back to matches button when current sign doesn't contain the search term -->
       <div
         :if={@search_term && @first_matching_sign && not @current_sign_has_search_term}
-        class="mr-2 md:mr-unset"
       >
         <.link
-          class="btn btn-secondary py-7 border"
+          class="inline-flex items-center gap-2 rounded-lg border-2 border-purple px-4 py-2 font-bold text-purple hover:bg-purple/5"
           href={~p"/dictionary/sign/#{@first_matching_sign}?#{@query_params}"}
         >
           ← Go back to matches for <i>"{@search_term}"</i>
         </.link>
       </div>
-      
+
     <!-- Show normal matches when current sign contains the search term or no specific match to go back to -->
       <div
         :if={
           assigns[:search_results] && not Enum.empty?(@search_results) &&
             (@current_sign_has_search_term || is_nil(@first_matching_sign) || is_nil(@search_term))
         }
-        class="mr-2 md:mr-unset"
+        class="flex flex-wrap items-center gap-3"
       >
-        <div phx-no-format>
-          Matches
-          <span :if={assigns[:search_term]}>for the word <i>{@search_term}</i></span><span :if={
+        <div id="matches-label" class="whitespace-nowrap text-base-content/70" phx-no-format>
+          {ngettext("%{count} sign matches", "%{count} signs match", @match_count)}<span :if={assigns[:search_term]}> <strong class="text-base-content">"{@search_term}"</strong></span><span :if={
             assigns[:handshape]
-          }>with a {@handshape} handshape</span><span :if={assigns[:location]}> at {@location} location</span><%!--
-          --%>:
+          }> a {@handshape} handshape</span><span :if={assigns[:location]}> at {@location} location</span>
         </div>
-        <div class="input join gap-0 w-min p-0 border-none">
+        <nav class="flex items-center gap-2" aria-labelledby="matches-label">
           <% len = Enum.count(@search_results) %>
           <% current_for_index =
             if @sign && @sign.type == :variant && @sign.citation do
@@ -555,10 +921,13 @@ defmodule SignbankWeb.SignLive.Basic do
             selected={cur_i}
             index={1}
           />
-          <span class={[
-            "join-item border-none btn btn-disabled",
-            if(lower_bound <= 2, do: "hidden")
-          ]}>
+          <span
+            aria-hidden="true"
+            class={[
+              "px-1 font-bold text-purple",
+              if(lower_bound <= 2, do: "hidden")
+            ]}
+          >
             &hellip;
           </span>
           <%= for i <- lower_bound..upper_bound do %>
@@ -570,10 +939,13 @@ defmodule SignbankWeb.SignLive.Basic do
               index={i}
             />
           <% end %>
-          <span class={[
-            "join-item border-none btn btn-disabled",
-            if(upper_bound >= len - 1, do: "hidden")
-          ]}>
+          <span
+            aria-hidden="true"
+            class={[
+              "px-1 font-bold text-purple",
+              if(upper_bound >= len - 1, do: "hidden")
+            ]}
+          >
             &hellip;
           </span>
           <.search_result
@@ -583,7 +955,7 @@ defmodule SignbankWeb.SignLive.Basic do
             selected={cur_i}
             index={len}
           />
-        </div>
+        </nav>
       </div>
     </div>
     """
@@ -593,8 +965,13 @@ defmodule SignbankWeb.SignLive.Basic do
     ~H"""
     <a
       id={"search_result_#{@id_gloss}"}
-      class={"join-item border-none btn #{if @index == @selected do "bg-slate-300" end}"}
+      class={[
+        "grid h-10 min-w-10 place-items-center rounded-lg border-2 border-purple px-2 font-bold tabular-nums",
+        if(@index == @selected, do: "bg-purple text-white", else: "text-purple hover:bg-purple/5")
+      ]}
       href={~p"/dictionary/sign/#{@id_gloss}?#{@query_params}"}
+      aria-current={if @index == @selected, do: "page"}
+      aria-label={gettext("Match %{n}", n: @index)}
     >
       {@index}
     </a>

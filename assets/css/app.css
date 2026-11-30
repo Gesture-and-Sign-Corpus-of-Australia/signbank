@@ -262,6 +262,7 @@
 .edit_main #vocabulary_section,
 .edit_main #morphology_section,
 .edit_main #definitions_section,
+.edit_main #notes_section,
 .edit_main #editorial_section {
   font-size: 12px;
 }
@@ -303,16 +304,19 @@
   margin-top: 10px;
 }
 
-.edit_main #definitions_section {
+.edit_main #definitions_section,
+.edit_main #notes_section {
   --section_color: rgba(0, 0, 0, 0);
 }
 
-.edit_main #definitions_section .drag-handle {
+.edit_main #definitions_section .drag-handle,
+.edit_main #notes_section .drag-handle {
   margin-right: 1em;
   @apply cursor-ns-resize
 }
 
-.edit_main #definitions_section .definition {
+.edit_main #definitions_section .definition,
+.edit_main #notes_section .note {
   display: flex;
   padding: 1em;
   width: 100%;
@@ -321,7 +325,8 @@
   margin-bottom: 20px;
 }
 
-.edit_main #definitions_section .definition textarea {
+.edit_main #definitions_section .definition textarea,
+.edit_main #notes_section .note textarea {
   width: 100%;
 }
 
@@ -431,8 +436,11 @@
 
 /* Entry video */
 .video-frame {
-  padding: 1rem;
-  border-radius: 2px;
+  padding: 0.6rem;
+  border-radius: 1rem;
+}
+.video-frame--compact {
+  padding: 0.25rem;
 }
 .video-frame.citation {
   @apply bg-citation
@@ -453,6 +461,8 @@
 }
 .video-frame .video-frame__video_wrapper video {
   height: 100%;
+  border-radius: 0.25rem;
+  background: #000;
 }
 .video-frame .video-frame__video_wrapper svg {
   height: 100%;
@@ -462,13 +472,24 @@
 }
 .video-frame .video-frame__sign-type {
   position: absolute;
-  font-size: 1.1em;
-  margin: 0.4rem;
-  padding: 0.3em;
-  background-color: rgba(255, 255, 255, 0.95);
-  border: 1px black solid;
+  font-size: 0.875rem;
+  line-height: 1.2;
+  margin: 0.5rem;
+  padding: 0.3em 0.7em;
+  color: #24306e;
+  background-color: rgba(236, 240, 255, 0.95);
+  border-radius: 0.375rem;
   display: inline-block;
 }
+
+/* Related sign cards: frame and label colour per relation type */
+.related-frame--synonym { background-color: #4f8f7b; }
+.related-frame--antonym { background-color: #b5863c; }
+.related-frame--see_also { background-color: #8e78c0; }
+.related-chip--synonym { background-color: #e2f2ec; color: #24584a; }
+.related-chip--antonym { background-color: #fdf0d3; color: #6b4710; }
+.related-chip--see_also { background-color: #eee8fa; color: #463578; }
+
 .video-frame video {
   width: 100%;
 }

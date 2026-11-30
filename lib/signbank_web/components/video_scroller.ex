@@ -47,37 +47,69 @@ defmodule VideoScroller do
       )
 
     ~H"""
-    <div class="entry-page__videos_scroller mb-2">
+    <div class="entry-page__videos_scroller">
       <.video_frame id={"variant_video_#{@sign.id}_#{@counter}"} sign={@sign} />
-      <div :if={@next_sign_link || @previous_sign_link} class="join flex justify-between items-center">
-        <.link
-          id="previous_variant"
-          class="join-item btn p-2 w-26"
-          patch={@next_sign_link}
-          disabled={!@next_sign_link}
-        >
-          <.icon name="hero-arrow-left" class="size-4" />
-          <span class="text-sm">
-            previous
-          </span>
-        </.link>
-        <%!-- z-index because only the border of the next button was visible --%>
-        <div class="z-10 join-item btn btn-disabled text-black grow-1">
-          {@index_of_current_sign + 1} of {@citation_and_variants |> Enum.count()} variants
-        </div>
-        <.link
-          id="next_variant"
-          class="join-item btn p-2 w-26"
-          patch={@previous_sign_link}
-          disabled={!@previous_sign_link}
-        >
-          <span class="text-sm">
-            next
-          </span>
-          <.icon name="hero-arrow-right" class="size-4" />
-        </.link>
-      </div>
+      <nav
+        :if={@next_sign_link || @previous_sign_link}
+        class="grid grid-cols-[1fr_auto_1fr] items-center gap-2 border-b border-base-300 py-3 mt-2"
+        aria-label={gettext("Variants of this sign")}
+      >
+        <.variant_link id="previous_variant" to={@next_sign_link} direction={:previous} />
+        <span class="font-bold tabular-nums">
+          {gettext("%{n} of %{count} variants",
+            n: @index_of_current_sign + 1,
+            count: Enum.count(@citation_and_variants)
+          )}
+        </span>
+        <.variant_link id="next_variant" to={@previous_sign_link} direction={:next} />
+      </nav>
     </div>
+    """
+  end
+
+  attr :id, :string, required: true
+  attr :to, :string, default: nil
+  attr :direction, :atom, values: [:previous, :next]
+
+  defp variant_link(assigns) do
+    ~H"""
+    <%= if @to do %>
+      <.link
+        id={@id}
+        patch={@to}
+        class={[
+          "inline-flex items-center gap-2 rounded-md px-1 hover:underline",
+          if(@direction == :next, do: "justify-self-end")
+        ]}
+      >
+        <.variant_link_label direction={@direction} />
+      </.link>
+    <% else %>
+      <span
+        id={@id}
+        aria-disabled="true"
+        class={[
+          "inline-flex items-center gap-2 px-1 text-base-content/40",
+          if(@direction == :next, do: "justify-self-end")
+        ]}
+      >
+        <.variant_link_label direction={@direction} />
+      </span>
+    <% end %>
+    """
+  end
+
+  defp variant_link_label(%{direction: :previous} = assigns) do
+    ~H"""
+    <.icon name="hero-arrow-left" class="size-4" />
+    <span>{gettext("previous")}<span class="sr-only"> {gettext("variant")}</span></span>
+    """
+  end
+
+  defp variant_link_label(%{direction: :next} = assigns) do
+    ~H"""
+    <span>{gettext("next")}<span class="sr-only"> {gettext("variant")}</span></span>
+    <.icon name="hero-arrow-right" class="size-4" />
     """
   end
 
@@ -106,7 +138,9 @@ defmodule VideoScroller do
             />
           </video>
         <% else %>
-          <p class="bg-slate-500 w-[600px] aspect-video">This entry has no video</p>
+          <p class="w-full aspect-video rounded-sm bg-base-300 flex items-center justify-center">
+            {gettext("This entry has no video")}
+          </p>
         <% end %>
         <div class="video-frame__sign-type">
           {cond do
