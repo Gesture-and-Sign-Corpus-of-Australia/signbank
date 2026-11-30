@@ -96,10 +96,21 @@ defmodule VideoScroller do
   defp video_frame(assigns) do
     # TODO: refactor along with linguistic_view.html.heex
     ~H"""
-    <div id={"video_#{@id}"} class={["video-frame", video_frame_class(@sign)]}>
+    <div
+      phx-hook="VideoScroller"
+      id={"video_#{@id}"}
+      class={["video-frame", video_frame_class(@sign)]}
+    >
       <div class="video-frame__video_wrapper">
         <%= if @sign.active_video do %>
-          <video controls muted autoplay width="600">
+          <div class="absolute pointer-events-none indicator-container w-full h-full flex items-center justify-center">
+            <img
+              id="pauseIndicator"
+              src="/images/icons/pause.svg"
+              class="absolute invisible w-20 h-20"
+            />
+          </div>
+          <video id="scroll_video" controls muted autoplay width="600">
             <source
               :if={@sign.active_video}
               src={"#{Application.fetch_env!(:signbank, :media_url)}/#{@sign.active_video.url}"}

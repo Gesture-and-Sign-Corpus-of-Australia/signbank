@@ -614,13 +614,34 @@ function update_elan_viewer(el) {
         video.currentTime = mapped;
     });
 }
-
 Hooks.StreamingVideoPlayer = {
     updated() {
         update_elan_viewer(this.el);
     },
     mounted() {
         update_elan_viewer(this.el);
+    }
+}
+
+function update_videoscroll_visuals(el) {
+    const video = document.getElementById("scroll_video");
+    const pauseIndicator = document.getElementById("pauseIndicator");
+
+    video.addEventListener("play", (e) => {
+        pauseIndicator.style.visibility = "hidden";
+    });
+    video.addEventListener("pause", (e) => {
+        pauseIndicator.style.visibility = "visible";
+    });
+
+}
+
+Hooks.VideoScroller = {
+    updated() {
+        update_videoscroll_visuals(this.el);
+    },
+    mounted() {
+        update_videoscroll_visuals(this.el);
     }
 }
 
