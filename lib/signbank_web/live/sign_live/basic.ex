@@ -13,6 +13,7 @@ defmodule SignbankWeb.SignLive.Basic do
     search_term = Map.get(params, "q")
     handshape = Map.get(params, "hs")
     location = Map.get(params, "loc")
+    category = blank_to_nil(Map.get(params, "cat"))
 
     # Logged-in users always see crude signs; anonymous users default to hidden until client preference arrives
     allow_crude_signs = if socket.assigns[:current_scope], do: true, else: false
@@ -21,10 +22,12 @@ defmodule SignbankWeb.SignLive.Basic do
       assign(socket,
         error: nil,
         inexact_matches: [],
+        category_signs: [],
         query_params: persist_query_params(params),
         search_term: search_term,
         handshape: handshape,
         location: location,
+        category: category,
         allow_crude_signs: allow_crude_signs,
         page: 1,
         total_pages: 1,
@@ -48,6 +51,24 @@ defmodule SignbankWeb.SignLive.Basic do
               )
           )
 
+        # Category only (no keyword): the results are every sign in that category
+        category && blank?(search_term) ->
+          socket =
+            assign(socket,
+              search_results:
+                Dictionary.get_signs_by_semantic_category(
+                  category,
+                  socket.assigns.current_scope,
+                  socket.assigns.allow_crude_signs
+                )
+            )
+
+          if id_gloss do
+            assign(socket, sign: load_sign(id_gloss, socket.assigns.current_scope))
+          else
+            socket
+          end
+
         # If we don't have an ID gloss, then we want to disambiguate `q`
         id_gloss ->
           socket =
@@ -55,7 +76,8 @@ defmodule SignbankWeb.SignLive.Basic do
               case keyword_search(
                      search_term,
                      socket.assigns.current_scope,
-                     socket.assigns.allow_crude_signs
+                     socket.assigns.allow_crude_signs,
+                     category
                    ) do
                 # We don't care if results is [], the page will look fine either way
                 {:ok, results} ->
@@ -85,7 +107,8 @@ defmodule SignbankWeb.SignLive.Basic do
           case keyword_search(
                  Map.get(params, "q"),
                  socket.assigns.current_scope,
-                 socket.assigns.allow_crude_signs
+                 socket.assigns.allow_crude_signs,
+                 category
                ) do
             {:ok, []} ->
               assign(
@@ -209,7 +232,25 @@ defmodule SignbankWeb.SignLive.Basic do
           data-logged-in={@current_scope != nil}
         >
         </div>
-        <%= if @error do %>
+        <%= if @error && @category do %>
+          <div class="space-y-2">
+            <p :if={blank?(@search_term)}>
+              {gettext("There are no signs in the category “%{category}”.", category: @category)}
+            </p>
+            <p :if={!blank?(@search_term)}>
+              {gettext("No signs in the category “%{category}” match “%{keyword}”.",
+                category: @category,
+                keyword: @search_term
+              )}
+            </p>
+            <p>
+              <.link href={~p"/dictionary/sign?#{%{"cat" => @category}}"} class="underline">
+                {gettext("See all signs in “%{category}”", category: @category)}
+              </.link>
+            </p>
+          </div>
+        <% end %>
+        <%= if @error && !@category do %>
           <%!-- TODO: this needs styling --%>
           <div class="prose lg:prose-xl">
             <p>
@@ -235,10 +276,12 @@ defmodule SignbankWeb.SignLive.Basic do
               </ol>
             </p>
           </div>
-        <% else %>
+        <% end %>
+        <%= if !@error do %>
           <%= if @total_matches > 0  and @search_term != nil and @search_term != "" do %>
             <div>
-              {@total_matches} close matches found <hr />
+              {@total_matches} close matches found<span :if={@category}> in the category <i>{@category}</i></span>
+              <hr />
               <ul class="keyword-disambig columns-[10rem] gap-x-8 gap-y-1">
                 <%= for {keyword, matches, any_published} <- @inexact_matches do %>
                   <li class={[
@@ -260,6 +303,35 @@ defmodule SignbankWeb.SignLive.Basic do
               </ul>
               <.pagination page={@page} total_pages={@total_pages} query_params={@query_params} />
             </div>
+          <% end %>
+          <%= if @category && blank?(@search_term) && @category_signs != [] do %>
+            <section aria-labelledby="category-signs-heading">
+              <h2 id="category-signs-heading">
+                {ngettext(
+                  "1 sign in the category %{category}",
+                  "%{count} signs in the category %{category}",
+                  @total_matches,
+                  category: @category
+                )}
+              </h2>
+              <hr />
+              <ul class="keyword-disambig columns-[10rem] gap-x-8 gap-y-1">
+                <li
+                  :for={sign <- @category_signs}
+                  class={[
+                    if(!sign.published, do: "after:content-['*'] after:font-xl after:ml-[-0.2em]")
+                  ]}
+                >
+                  <.link
+                    class="hover:underline"
+                    navigate={~p"/dictionary/sign/#{sign.id_gloss}?#{%{"cat" => @category}}"}
+                  >
+                    {category_sign_label(sign)}
+                  </.link>
+                </li>
+              </ul>
+              <.pagination page={@page} total_pages={@total_pages} query_params={@query_params} />
+            </section>
           <% end %>
         <% end %>
       </Layouts.app>
@@ -285,6 +357,7 @@ defmodule SignbankWeb.SignLive.Basic do
     search_term = Map.get(params, "q")
     handshape = Map.get(params, "hs")
     location = Map.get(params, "loc")
+    category = blank_to_nil(Map.get(params, "cat"))
 
     # Parses "page" from the URL, defaulting to 1 if missing or invalid.
     page =
@@ -313,45 +386,53 @@ defmodule SignbankWeb.SignLive.Basic do
           handshape: handshape,
           location: location,
           search_term: search_term,
+          category: category,
           query_params: persist_query_params(params),
           page: page
         )
 
-      # TODO: we need to use `n` to get to a specific match number, but right now we can't
-      # see other matches and they're not sorted properly anyway
-      case Dictionary.fuzzy_find_keyword(
-             search_term,
-             socket.assigns.current_scope,
-             socket.assigns.allow_crude_signs
-           ) do
-        # if we match a keyword exactly, and its the only match, jump straight to results
-        [{^search_term, matches, all_published}] ->
-          socket =
-            assign(
-              socket,
-              sign: Enum.at(matches, 0)
-            )
+      if category && blank?(search_term) do
+        # Category only: list every sign in the category so the user can pick one.
+        {:noreply, assign_category_signs(socket, socket.assigns.allow_crude_signs, page)}
+      else
+        keyword_search_results(socket, search_term, category, page)
+      end
+    end
+  end
 
-          # TODO: figure out how to make this not redirect
-          {:noreply,
-           push_patch(socket,
-             to: ~p"/dictionary/sign/#{Enum.at(matches, 0)}?#{%{"q" => search_term}}"
-           )}
+  defp keyword_search_results(socket, search_term, category, page) do
+    # TODO: we need to use `n` to get to a specific match number, but right now we can't
+    # see other matches and they're not sorted properly anyway
+    case Dictionary.fuzzy_find_keyword(
+           search_term,
+           socket.assigns.current_scope,
+           socket.assigns.allow_crude_signs,
+           category
+         ) do
+      # if we match a keyword exactly, and its the only match, jump straight to results
+      [{^search_term, matches, _all_published}] ->
+        socket = assign(socket, sign: Enum.at(matches, 0))
 
-        [] ->
-          {:noreply, assign(socket, :error, "No results found.")}
+        # TODO: figure out how to make this not redirect
+        {:noreply,
+         push_patch(socket,
+           to:
+             ~p"/dictionary/sign/#{Enum.at(matches, 0)}?#{Map.take(socket.assigns.query_params, ["q", "cat"])}"
+         )}
 
-        inexact_matches ->
+      [] ->
+        {:noreply, assign(socket, :error, "No results found.")}
+
+      inexact_matches ->
         result = paginate_matches(inexact_matches, page, @per_page)
 
         {:noreply,
-        assign(socket,
-          inexact_matches: result.entries,
-          page: result.page,
-          total_pages: result.total_pages,
-          total_matches: result.total_matches
-        )}
-      end
+         assign(socket,
+           inexact_matches: result.entries,
+           page: result.page,
+           total_pages: result.total_pages,
+           total_matches: result.total_matches
+         )}
     end
   end
 
@@ -373,25 +454,25 @@ defmodule SignbankWeb.SignLive.Basic do
     socket = assign(socket, :allow_crude_signs, allow)
 
     socket =
-      if socket.assigns.search_term && socket.assigns.search_term != "" do
-        case keyword_search(socket.assigns.search_term, socket.assigns.current_scope, allow) do
-          {:ok, results} ->
-            assign(socket, search_results: results)
+      cond do
+        !blank?(socket.assigns.search_term) ->
+          rerun_keyword_search(socket, allow)
 
-          {:multiple, inexact_matches} ->
-            result = paginate_matches(inexact_matches, socket.assigns.page, @per_page)
-
+        socket.assigns.category && socket.assigns[:sign] ->
           assign(socket,
-            inexact_matches: result.entries,
-            page: result.page,
-            total_pages: result.total_pages,
-            total_matches: result.total_matches
+            search_results:
+              Dictionary.get_signs_by_semantic_category(
+                socket.assigns.category,
+                socket.assigns.current_scope,
+                allow
+              )
           )
-          _ ->
-            socket
-        end
-      else
-        socket
+
+        socket.assigns.category ->
+          assign_category_signs(socket, allow, socket.assigns.page)
+
+        true ->
+          socket
       end
 
     {:noreply, socket}
@@ -424,8 +505,55 @@ defmodule SignbankWeb.SignLive.Basic do
     {:noreply, socket}
   end
 
-  def keyword_search(search_term, current_scope, allow_crude_signs \\ false) do
-    case Dictionary.fuzzy_find_keyword(search_term, current_scope, allow_crude_signs) do
+  # Loads one page of the signs in the selected semantic category for the list view.
+  defp assign_category_signs(socket, allow_crude_signs, page) do
+    case Dictionary.list_signs_in_semantic_category(
+           socket.assigns.category,
+           socket.assigns.current_scope,
+           allow_crude_signs
+         ) do
+      [] ->
+        assign(socket, error: gettext("No signs in this category."), category_signs: [])
+
+      signs ->
+        total = Enum.count(signs)
+        total_pages = max(ceil(total / @per_page), 1)
+        page = page |> max(1) |> min(total_pages)
+
+        assign(socket,
+          error: nil,
+          category_signs: Enum.slice(signs, (page - 1) * @per_page, @per_page),
+          page: page,
+          total_pages: total_pages,
+          total_matches: total
+        )
+    end
+  end
+
+  defp rerun_keyword_search(socket, allow) do
+    case keyword_search(
+           socket.assigns.search_term,
+           socket.assigns.current_scope,
+           allow,
+           socket.assigns.category
+         ) do
+      {:ok, results} ->
+        assign(socket, search_results: results)
+
+      {:multiple, inexact_matches} ->
+        result = paginate_matches(inexact_matches, socket.assigns.page, @per_page)
+
+        assign(socket,
+          inexact_matches: result.entries,
+          page: result.page,
+          total_pages: result.total_pages,
+          total_matches: result.total_matches
+        )
+    end
+  end
+
+  def keyword_search(search_term, current_scope, allow_crude_signs \\ false, category \\ nil) do
+    case Dictionary.fuzzy_find_keyword(search_term, current_scope, allow_crude_signs, category) do
       # if we match a keyword exactly, and its the only match, jump straight to results
       [{^search_term, matches, _all_published}] ->
         {:ok, matches}
@@ -446,8 +574,19 @@ defmodule SignbankWeb.SignLive.Basic do
   end
 
   def persist_query_params(params) do
-    Map.filter(params, fn {key, val} -> key in ["hs", "loc", "q", "page"] and val not in ["", nil] end)
+    Map.filter(params, fn {key, val} ->
+      key in ["hs", "loc", "q", "cat", "page"] and val not in ["", nil]
+    end)
   end
+
+  defp blank?(value), do: value in [nil, ""] or (is_binary(value) and String.trim(value) == "")
+
+  defp blank_to_nil(value), do: if(blank?(value), do: nil, else: value)
+
+  # Shows a sign's keywords in the category list; falls back to its ID gloss
+  # if it has no keywords.
+  defp category_sign_label(%{keywords: [], id_gloss: id_gloss}), do: id_gloss
+  defp category_sign_label(%{keywords: keywords}), do: Enum.join(keywords, ", ")
 
   # TODO: fix the page title
   defp page_title(:show), do: gettext("Show sign")
@@ -475,6 +614,7 @@ defmodule SignbankWeb.SignLive.Basic do
     search_term = Map.get(assigns.query_params, "q")
     handshape = Map.get(assigns.query_params, "hs")
     location = Map.get(assigns.query_params, "loc")
+    category = Map.get(assigns.query_params, "cat")
 
     # Check if current sign's keywords contain the search term
     current_sign_has_search_term =
@@ -504,12 +644,22 @@ defmodule SignbankWeb.SignLive.Basic do
         search_term: search_term,
         handshape: handshape,
         location: location,
+        category: category,
         current_sign_has_search_term: current_sign_has_search_term,
         first_matching_sign: first_matching_sign
       )
 
     ~H"""
     <div class="border-none flex flex-row justify-self-end justify-end items-center text-right">
+      <!-- Back to the list of signs when browsing a semantic category -->
+      <div :if={@category && is_nil(@search_term)} class="mr-2 md:mr-unset">
+        <.link
+          class="btn btn-secondary border whitespace-nowrap"
+          navigate={~p"/dictionary/sign?#{%{"cat" => @category}}"}
+        >
+          <span>← All signs in <i>{@category}</i></span>
+        </.link>
+      </div>
       <!-- Go back to matches button when current sign doesn't contain the search term -->
       <div
         :if={@search_term && @first_matching_sign && not @current_sign_has_search_term}
@@ -522,7 +672,7 @@ defmodule SignbankWeb.SignLive.Basic do
           ← Go back to matches for <i>"{@search_term}"</i>
         </.link>
       </div>
-      
+
     <!-- Show normal matches when current sign contains the search term or no specific match to go back to -->
       <div
         :if={
@@ -535,7 +685,9 @@ defmodule SignbankWeb.SignLive.Basic do
           Matches
           <span :if={assigns[:search_term]}>for the word <i>{@search_term}</i></span><span :if={
             assigns[:handshape]
-          }>with a {@handshape} handshape</span><span :if={assigns[:location]}> at {@location} location</span><%!--
+          }>with a {@handshape} handshape</span><span :if={assigns[:location]}> at {@location} location</span><span :if={
+            assigns[:category]
+          }> in the category <i>{@category}</i></span><%!--
           --%>:
         </div>
         <div class="input join gap-0 w-min p-0 border-none">

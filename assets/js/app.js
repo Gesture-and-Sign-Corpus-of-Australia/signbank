@@ -534,14 +534,27 @@ Hooks.ElanPlayhead = {
   }
 };
 
+// Allow the nav search to submit if it has a keyword, a semantic category, or both.
 window.validateSearchForm = (event) => {
-  const searchInput = document.getElementById('main-search-input');
-  if (!searchInput || !searchInput.value || searchInput.value.trim() === '') {
+  const form = event.target;
+  const keyword = form.elements.q ? form.elements.q.value.trim() : '';
+  const category = form.elements.cat ? form.elements.cat.value : '';
+
+  if (keyword === '' && category === '') {
     event.preventDefault();
     return false;
   }
+
+  // Don't send empty params, so the URL stays clean (?cat=animals rather than ?q=&cat=animals)
+  if (keyword === '' && form.elements.q) form.elements.q.disabled = true;
+  if (category === '' && form.elements.cat) form.elements.cat.disabled = true;
   return true;
 }
+
+// Re-enable fields disabled by validateSearchForm if the page is restored from the back/forward cache
+window.addEventListener('pageshow', () => {
+  document.querySelectorAll('form[action="/dictionary/sign"] [name]').forEach(el => { el.disabled = false; });
+});
 
 // Helper function to check if crude signs should be shown
 window.allowCrudeSigns = () => {
