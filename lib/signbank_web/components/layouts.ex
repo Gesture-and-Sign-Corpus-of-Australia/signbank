@@ -110,6 +110,7 @@ defmodule SignbankWeb.Layouts do
           "hidden md:flex flex-horizonal gap-4 mr-8"
         end
       )
+      |> assign(:semantic_categories, Signbank.Dictionary.list_semantic_categories())
 
     ~H"""
     <ul class={[@base_class, @class]} {@rest}>
@@ -122,8 +123,21 @@ defmodule SignbankWeb.Layouts do
                 type="text"
                 name="q"
                 id="main-search-input"
+                aria-label={gettext("English keyword")}
                 placeholder={gettext("Search by English keyword…")}
               />
+            </div>
+            <div class="join-item">
+              <select
+                class="select"
+                name="cat"
+                aria-label={gettext("Semantic category")}
+              >
+                <option value="">{gettext("All categories")}</option>
+                <option :for={category <- @semantic_categories} value={category}>
+                  {category}
+                </option>
+              </select>
             </div>
             <button class="join-item btn btn-icon">
               <.icon name="hero-magnifying-glass" class="size-6 bg-black" />

@@ -10,6 +10,7 @@ defmodule Signbank.Dictionary do
   alias Signbank.Dictionary.Sign
   alias Signbank.Dictionary.SignVideo
   alias Signbank.Dictionary.SignKeyword
+  alias Signbank.Dictionary.SemanticCategory
   alias Signbank.Dictionary.Definition
   alias Signbank.Repo
 
@@ -438,7 +439,12 @@ defmodule Signbank.Dictionary do
   end
 
   # TODO: this function can probably merge with get_sign_by_keyword!
-  def fuzzy_find_keyword(search_term, current_scope \\ nil, allow_crude_signs \\ false) do
+  def fuzzy_find_keyword(
+        search_term,
+        current_scope \\ nil,
+        allow_crude_signs \\ false,
+        semantic_category \\ nil
+      ) do
     # TODO: sort by sign_order
     search_term = String.trim(search_term)
 
@@ -481,8 +487,105 @@ defmodule Signbank.Dictionary do
       end
 
     query
+    |> filter_semantic_category(semantic_category)
     |> filter_visibility(current_scope)
     |> Repo.all()
+  end
+
+  @doc """
+  Returns the names of all semantic categories, sorted alphabetically.
+  """
+  def list_semantic_categories do
+    Repo.all(from c in SemanticCategory, order_by: c.name, select: c.name)
+  end
+
+  @doc """
+  Returns the ID glosses of citation signs tagged with the semantic category
+  named `category`, in the default sign order.
+  """
+  def get_signs_by_semantic_category(category, current_scope \\ nil, allow_crude_signs \\ false) do
+    category
+    |> semantic_category_query(current_scope, allow_crude_signs)
+    |> select([s], s.id_gloss)
+    |> Repo.all()
+  end
+
+  @doc """
+  Lists the citation signs in the semantic category named `category`,
+  for showing as a list the user can choose from.
+
+  Returns a list of maps with `:id_gloss`, `:keywords` (list of strings) and
+  `:published`.
+  """
+  def list_signs_in_semantic_category(category, current_scope \\ nil, allow_crude_signs \\ false) do
+    signs =
+      category
+      |> semantic_category_query(current_scope, allow_crude_signs)
+      |> select([s], %{id: s.id, id_gloss: s.id_gloss, published: s.published})
+      |> Repo.all()
+
+    sign_ids = Enum.map(signs, & &1.id)
+
+    keywords_by_sign =
+      from(k in SignKeyword,
+        where: k.sign_id in ^sign_ids,
+        order_by: k.id,
+        select: {k.sign_id, k.text}
+      )
+      |> Repo.all()
+      |> Enum.group_by(fn {sign_id, _} -> sign_id end, fn {_, text} -> text end)
+
+    Enum.map(signs, fn sign ->
+      %{
+        id_gloss: sign.id_gloss,
+        keywords: Map.get(keywords_by_sign, sign.id, []),
+        published: sign.published
+      }
+    end)
+  end
+
+  # Base query for citation signs in a semantic category, in the default sign
+  # order, respecting crude-sign and visibility rules.
+  defp semantic_category_query(category, current_scope, allow_crude_signs) do
+    sign_order =
+      Signbank.Dictionary.SignOrder.order_query(
+        Signbank.Dictionary.SignOrder.default_order(),
+        get_in(current_scope, [Access.key(:user), Access.key(:role)]) in [:tech, :editor]
+      )
+
+    query =
+      from s in Sign,
+        join: so in subquery(sign_order),
+        on: [sign_id: s.id],
+        where: s.type == :citation,
+        order_by: so.position
+
+    query =
+      if allow_crude_signs do
+        query
+      else
+        from s in query, where: s.crude != true or is_nil(s.crude)
+      end
+
+    query
+    |> filter_semantic_category(category)
+    |> filter_visibility(current_scope)
+  end
+
+  # Restricts a sign query to signs tagged with the named semantic category.
+  # Uses a subquery rather than a join so a duplicate row in the join table
+  # can't duplicate results.
+  defp filter_semantic_category(query, category) when category in [nil, ""], do: query
+
+  defp filter_semantic_category(query, category) do
+    tagged_sign_ids =
+      from sc in "signs_semantic_categories",
+        join: c in SemanticCategory,
+        on: c.id == sc.semantic_category_id,
+        where: c.name == ^category,
+        select: sc.sign_id
+
+    from s in query, where: s.id in subquery(tagged_sign_ids)
   end
 
   @doc """
