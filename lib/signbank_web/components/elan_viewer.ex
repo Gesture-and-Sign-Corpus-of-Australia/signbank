@@ -141,9 +141,12 @@ defmodule SignbankWeb.ElanViewer do
      |> assign(:pixels_per_ms, pixels_per_ms)}
   end
 
-  # Check if an annotation text matches the highlighted keyword (case-insensitive)
+  # Check if an annotation matches the highlighted gloss (case-insensitive), ignoring
+  # transcription notation so that e.g. "SAME+" is highlighted for "SAME"
   defp highlight?(_, nil), do: false
-  defp highlight?(text, keyword), do: String.downcase(text) == String.downcase(keyword)
+
+  defp highlight?(text, keyword),
+    do: String.downcase(Signbank.Corpus.normalize_gloss(text)) == String.downcase(keyword)
 
   def handle_event("seek_video", %{"time" => time}, socket) do
     time_ms = String.to_integer(time)

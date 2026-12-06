@@ -58,6 +58,14 @@ INSERT INTO public.users
 VALUES(nextval('users_id_seq'::regclass), 'user@example.com', '$2a$10$6pRer3xaIldVa3CAO296se0dkjEY0fksy.FnmvVtsHjgqhSDltPeG', NOW(), 'tech', NOW(), '2026-03-18 22:41:11.000');
 ```
 
+### Corpus example data
+A small example from the corpus is included for local development in `priv/corpus`: a short conversation between two signers (HL and PL). There is one `.eaf` file per signer (`tea_talk_hl.eaf`, `tea_talk_pl.eaf`), each with a copy of the video, because the corpus loader reads one signer's `RH-IDgloss`, `LH-IDgloss` and `FreeTransl` tiers per file. In development the videos are served directly from `priv/corpus`, so no MinIO upload is needed.
+
+1. Set `CORPUS_ROOT=priv/corpus` in `.env` (see `example.env`).
+2. Seed the database (`mix run priv/repo/seeds.exs`); this adds the signs used in the example.
+3. Start the server (`just dev`), log in as a `tech` user, go to `/tech` and click **Process corpus**.
+4. Open one of `same`, `taste`, `wake`, `activity`, `yes` or `like` and click **Show corpus examples**.
+
 ## Deployment
 
 Auslan Signbank is hosted on an Ubuntu VM on the Australian Research Data Common's cloud, Nectar. It should work with any Linux server, although you will need to install and setup some things manually:

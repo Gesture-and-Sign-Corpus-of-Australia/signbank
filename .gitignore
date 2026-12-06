@@ -53,6 +53,7 @@ uploads/
 upload_staging/
 
 *.eaf
+!priv/corpus/tea_talk_*.eaf
 
 lib/signbank/corpus/*.mp4
 lib/signbank/corpus/*.eaf
