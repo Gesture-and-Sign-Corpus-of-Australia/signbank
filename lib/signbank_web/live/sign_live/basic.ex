@@ -48,7 +48,12 @@ defmodule SignbankWeb.SignLive.Basic do
               )
           )
 
-        # If we don't have an ID gloss, then we want to disambiguate `q`
+        # If we don't have an ID gloss OR a search term, we are probably accessing from /dictionary/ or /dictionary/sign/
+        # TODO: show invalid search page on /dictionary/sign/ instead of redirecting
+        id_gloss == nil and Map.get(params, "q") == nil ->
+          push_redirect(socket, to: ~p"/")
+
+        # If we only don't have an ID gloss, then we want to disambiguate `q`
         id_gloss ->
           socket =
             if search_term do
